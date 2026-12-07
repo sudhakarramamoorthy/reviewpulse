@@ -1,0 +1,474 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sudhakar.ramamoorthy@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'hi', 'ta', 'kn', 'es', 'te', 'mr', 'bn', 'gu'];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'businessCategory', 'googleReviewUrl',
+          'supportManagerEmail', 'whatsappBusinessNumber', 'plan', 'planPriceInr',
+          'subscriptionStatus', 'paymentGateway', 'renewalDate',
+          'emailReceiptsEnabled', 'renewalRemindersEnabled', 'managerEscalationAlertsEnabled',
+          'whatsappLinksSent', 'aiForecastsRun', 'voiceTranscriptions', 'crmSyncsCount',
+          'defaultLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'businessCategory', 'googleReviewUrl',
+          'supportManagerEmail', 'whatsappBusinessNumber', 'plan', 'planPriceInr',
+          'subscriptionStatus', 'paymentGateway', 'renewalDate',
+          'emailReceiptsEnabled', 'renewalRemindersEnabled', 'managerEscalationAlertsEnabled',
+          'whatsappLinksSent', 'aiForecastsRun', 'voiceTranscriptions', 'crmSyncsCount',
+          'defaultLanguage', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && data.businessCategory is string && data.businessCategory.size() >= 1 && data.businessCategory.size() <= 80
+        && data.googleReviewUrl is string && data.googleReviewUrl.size() <= 500
+        && data.supportManagerEmail is string && data.supportManagerEmail.size() >= 3 && data.supportManagerEmail.size() <= 160
+        && data.whatsappBusinessNumber is string && data.whatsappBusinessNumber.size() >= 5 && data.whatsappBusinessNumber.size() <= 24
+        && data.plan in ['basic', 'pro']
+        && data.planPriceInr is number && ((data.plan == 'basic' && data.planPriceInr == 500) || (data.plan == 'pro' && data.planPriceInr == 2000))
+        && data.subscriptionStatus in ['active', 'cancelled', 'past_due']
+        && data.paymentGateway in ['razorpay', 'stripe']
+        && data.renewalDate is string && data.renewalDate.size() >= 4 && data.renewalDate.size() <= 40
+        && data.emailReceiptsEnabled is bool
+        && data.renewalRemindersEnabled is bool
+        && data.managerEscalationAlertsEnabled is bool
+        && data.whatsappLinksSent is number && data.whatsappLinksSent >= 0 && data.whatsappLinksSent <= 1000000
+        && data.aiForecastsRun is number && data.aiForecastsRun >= 0 && data.aiForecastsRun <= 1000000
+        && data.voiceTranscriptions is number && data.voiceTranscriptions >= 0 && data.voiceTranscriptions <= 1000000
+        && data.crmSyncsCount is number && data.crmSyncsCount >= 0 && data.crmSyncsCount <= 1000000
+        && isValidLanguage(data.defaultLanguage)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'googleReviewUrl', 'defaultLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'businessName', 'googleReviewUrl', 'defaultLanguage', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && data.googleReviewUrl is string && data.googleReviewUrl.size() <= 500
+        && isValidLanguage(data.defaultLanguage)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerName', 'customerSegment', 'rating', 'comment',
+          'translatedComment', 'language', 'sentimentScore', 'sentimentLabel',
+          'channel', 'postedToGoogle', 'lowRatingFollowUpSubmitted',
+          'improvementCategory', 'improvementDetails', 'resolutionStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerName', 'customerSegment', 'rating', 'comment',
+          'translatedComment', 'language', 'sentimentScore', 'sentimentLabel',
+          'channel', 'postedToGoogle', 'lowRatingFollowUpSubmitted',
+          'improvementCategory', 'improvementDetails', 'resolutionStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerSegment in ['B2C', 'B2B']
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 1500
+        && data.translatedComment is string && data.translatedComment.size() <= 1500
+        && isValidLanguage(data.language)
+        && data.sentimentScore is number && data.sentimentScore >= -1 && data.sentimentScore <= 1
+        && data.sentimentLabel in ['positive', 'neutral', 'negative']
+        && data.channel in ['whatsapp', 'google_link', 'chatbot', 'offline_sync']
+        && data.postedToGoogle is bool
+        && data.lowRatingFollowUpSubmitted is bool
+        && data.improvementCategory is string && data.improvementCategory.size() <= 100
+        && data.improvementDetails is string && data.improvementDetails.size() <= 1500
+        && data.resolutionStatus in ['open', 'escalated', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'company', 'segment', 'phone', 'email',
+          'language', 'crmSource', 'satisfactionScore', 'reminderCount',
+          'status', 'encryptedTag', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'company', 'segment', 'phone', 'email',
+          'language', 'crmSource', 'satisfactionScore', 'reminderCount',
+          'status', 'encryptedTag', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.company is string && data.company.size() <= 120
+        && data.segment in ['B2C', 'B2B']
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 24
+        && data.email is string && data.email.size() <= 160
+        && isValidLanguage(data.language)
+        && data.crmSource in ['hubspot', 'zoho', 'salesforce', 'freshsales', 'direct']
+        && data.satisfactionScore is number && data.satisfactionScore >= 0 && data.satisfactionScore <= 5
+        && data.reminderCount is number && data.reminderCount >= 0 && data.reminderCount <= 3
+        && data.status in ['pending', 'reminded', 'reviewed', 'escalated', 'resolved']
+        && data.encryptedTag is string && data.encryptedTag.size() <= 256
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEscalation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerName', 'segment', 'reason', 'rating',
+          'improvementCategory', 'improvementContext', 'managerNotified',
+          'managerEmail', 'assignedAgent', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerName', 'segment', 'reason', 'rating',
+          'improvementCategory', 'improvementContext', 'managerNotified',
+          'managerEmail', 'assignedAgent', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.segment in ['B2C', 'B2B']
+        && data.reason in ['low_rating', 'three_reminders_exceeded', 'chatbot_handoff']
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.improvementCategory is string && data.improvementCategory.size() <= 100
+        && data.improvementContext is string && data.improvementContext.size() <= 1500
+        && data.managerNotified is bool
+        && data.managerEmail is string && data.managerEmail.size() <= 160
+        && data.assignedAgent is string && data.assignedAgent.size() <= 120
+        && data.status in ['open', 'in_progress', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'customerName', 'customerSegment', 'dateIso',
+          'startTime', 'durationMinutes', 'purpose', 'notes',
+          'calendarSynced', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'customerName', 'customerSegment', 'dateIso',
+          'startTime', 'durationMinutes', 'purpose', 'notes',
+          'calendarSynced', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerSegment in ['B2C', 'B2B']
+        && data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 20
+        && data.startTime is string && data.startTime.size() >= 4 && data.startTime.size() <= 10
+        && data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 480
+        && data.purpose in ['escalation_call', 'b2b_review', 'onboarding', 'follow_up']
+        && data.notes is string && data.notes.size() <= 600
+        && data.calendarSynced is bool
+        && data.status in ['scheduled', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrmIntegration(data) {
+      return data.keys().hasAll([
+          'ownerId', 'provider', 'endpointUrl', 'encryptionProtocol',
+          'status', 'syncedRecordsCount', 'lastSyncLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'provider', 'endpointUrl', 'encryptionProtocol',
+          'status', 'syncedRecordsCount', 'lastSyncLabel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.provider in ['hubspot', 'zoho', 'salesforce', 'freshsales', 'webhook']
+        && data.endpointUrl is string && data.endpointUrl.size() <= 300
+        && data.encryptionProtocol == 'AES-256-GCM'
+        && data.status in ['connected', 'paused']
+        && data.syncedRecordsCount is number && data.syncedRecordsCount >= 0 && data.syncedRecordsCount <= 10000000
+        && data.lastSyncLabel is string && data.lastSyncLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBillingLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'plan', 'amountInr', 'gateway', 'eventType',
+          'invoiceNumber', 'emailSentTo', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'plan', 'amountInr', 'gateway', 'eventType',
+          'invoiceNumber', 'emailSentTo', 'status', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.plan in ['basic', 'pro']
+        && data.amountInr is number && data.amountInr in [0, 500, 2000]
+        && data.gateway in ['razorpay', 'stripe']
+        && data.eventType in ['payment_success', 'renewal_reminder', 'plan_upgraded', 'plan_cancelled']
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 60
+        && data.emailSentTo is string && data.emailSentTo.size() <= 160
+        && data.status in ['paid', 'sent', 'cancelled']
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && (request.auth.uid == workspaceId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && workspaceId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == workspaceId && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'businessName', 'businessCategory', 'googleReviewUrl', 'supportManagerEmail',
+                'whatsappBusinessNumber', 'emailReceiptsEnabled', 'renewalRemindersEnabled',
+                'managerEscalationAlertsEnabled', 'defaultLanguage', 'updatedAt'
+              ])
+              || incoming().diff(existing()).affectedKeys().hasOnly([
+                'plan', 'planPriceInr', 'subscriptionStatus', 'paymentGateway', 'renewalDate', 'updatedAt'
+              ])
+              || incoming().diff(existing()).affectedKeys().hasOnly([
+                'whatsappLinksSent', 'aiForecastsRun', 'voiceTranscriptions', 'crmSyncsCount', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(workspaceId);
+    }
+
+    match /publicProfiles/{workspaceId} {
+      allow get: if isValidId(workspaceId);
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && workspaceId == request.auth.uid
+        && isValidPublicProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidPublicProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == workspaceId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'googleReviewUrl', 'defaultLanguage', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(workspaceId) && (request.auth.uid == workspaceId || isAdmin());
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().ownerId)
+            && existing().resolutionStatus != 'resolved'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'lowRatingFollowUpSubmitted', 'improvementCategory', 'improvementDetails', 'resolutionStatus', 'updatedAt'
+              ])
+              || incoming().diff(existing()).affectedKeys().hasOnly([
+                'postedToGoogle', 'resolutionStatus', 'translatedComment', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(reviewId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().ownerId) && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['reminderCount', 'status', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['satisfactionScore', 'status', 'crmSource', 'encryptedTag', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(customerId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /escalations/{escalationId} {
+      allow get: if isSignedIn() && isValidId(escalationId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(escalationId)
+        && isValidEscalation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(escalationId)
+        && isValidEscalation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().ownerId)
+            && existing().status != 'resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['assignedAgent', 'status', 'managerNotified', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(escalationId);
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isSignedIn() && isValidId(appointmentId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(appointmentId)
+        && isValidAppointment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(appointmentId)
+        && isValidAppointment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().ownerId)
+            && existing().status == 'scheduled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'calendarSynced', 'dateIso', 'startTime', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(appointmentId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /crmIntegrations/{integrationId} {
+      allow get: if isSignedIn() && isValidId(integrationId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(integrationId)
+        && isValidCrmIntegration(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(integrationId)
+        && isValidCrmIntegration(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().ownerId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['endpointUrl', 'status', 'syncedRecordsCount', 'lastSyncLabel', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(integrationId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /billingLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidBillingLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

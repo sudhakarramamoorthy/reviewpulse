@@ -1,0 +1,6 @@
+{
+  "name": "PulseRate MSME",
+  "description": "Integrated Google Review capture via WhatsApp, multilingual AI chatbot, ML sentiment forecasting, CRM sync, calendar scheduling, offline PWA, and subscription management for MSME businesses.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

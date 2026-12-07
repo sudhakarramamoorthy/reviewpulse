@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "MSME business workspace, subscription state, usage counters, and notification settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "businessCategory": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "googleReviewUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "supportManagerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "whatsappBusinessNumber": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "plan": { "type": "string", "enum": ["basic", "pro"] },
+        "planPriceInr": { "type": "number" },
+        "subscriptionStatus": { "type": "string", "enum": ["active", "cancelled", "past_due"] },
+        "paymentGateway": { "type": "string", "enum": ["razorpay", "stripe"] },
+        "renewalDate": { "type": "string", "maxLength": 40 },
+        "emailReceiptsEnabled": { "type": "boolean" },
+        "renewalRemindersEnabled": { "type": "boolean" },
+        "managerEscalationAlertsEnabled": { "type": "boolean" },
+        "whatsappLinksSent": { "type": "number" },
+        "aiForecastsRun": { "type": "number" },
+        "voiceTranscriptions": { "type": "number" },
+        "crmSyncsCount": { "type": "number" },
+        "defaultLanguage": { "type": "string", "enum": ["en", "hi", "ta", "kn", "es"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "businessCategory",
+        "googleReviewUrl",
+        "supportManagerEmail",
+        "whatsappBusinessNumber",
+        "plan",
+        "planPriceInr",
+        "subscriptionStatus",
+        "paymentGateway",
+        "renewalDate",
+        "emailReceiptsEnabled",
+        "renewalRemindersEnabled",
+        "managerEscalationAlertsEnabled",
+        "whatsappLinksSent",
+        "aiForecastsRun",
+        "voiceTranscriptions",
+        "crmSyncsCount",
+        "defaultLanguage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public non-PII business branding shown on mobile Google Review capture links.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "googleReviewUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "defaultLanguage": { "type": "string", "enum": ["en", "hi", "ta", "kn", "es"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "googleReviewUrl", "defaultLanguage", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer rating, multilingual comment, sentiment score, and low-rating improvement context.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerSegment": { "type": "string", "enum": ["B2C", "B2B"] },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1500 },
+        "translatedComment": { "type": "string", "maxLength": 1500 },
+        "language": { "type": "string", "maxLength": 20 },
+        "sentimentScore": { "type": "number" },
+        "sentimentLabel": { "type": "string", "enum": ["positive", "neutral", "negative"] },
+        "channel": { "type": "string", "enum": ["whatsapp", "google_link", "chatbot", "offline_sync"] },
+        "postedToGoogle": { "type": "boolean" },
+        "lowRatingFollowUpSubmitted": { "type": "boolean" },
+        "improvementCategory": { "type": "string", "maxLength": 100 },
+        "improvementDetails": { "type": "string", "maxLength": 1500 },
+        "resolutionStatus": { "type": "string", "enum": ["open", "escalated", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "customerName",
+        "customerSegment",
+        "rating",
+        "comment",
+        "translatedComment",
+        "language",
+        "sentimentScore",
+        "sentimentLabel",
+        "channel",
+        "postedToGoogle",
+        "lowRatingFollowUpSubmitted",
+        "improvementCategory",
+        "improvementDetails",
+        "resolutionStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM customer contact, WhatsApp reminder counter (max 3 attempts before escalation), and satisfaction score.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 120 },
+        "segment": { "type": "string", "enum": ["B2C", "B2B"] },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 160 },
+        "language": { "type": "string", "maxLength": 20 },
+        "crmSource": { "type": "string", "enum": ["hubspot", "zoho", "salesforce", "freshsales", "direct"] },
+        "satisfactionScore": { "type": "number" },
+        "reminderCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "reminded", "reviewed", "escalated", "resolved"] },
+        "encryptedTag": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "company",
+        "segment",
+        "phone",
+        "email",
+        "language",
+        "crmSource",
+        "satisfactionScore",
+        "reminderCount",
+        "status",
+        "encryptedTag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Escalation": {
+      "title": "Escalation",
+      "description": "Live human agent handoff or low-satisfaction support manager escalation alert.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "segment": { "type": "string", "enum": ["B2C", "B2B"] },
+        "reason": { "type": "string", "enum": ["low_rating", "three_reminders_exceeded", "chatbot_handoff"] },
+        "rating": { "type": "number" },
+        "improvementCategory": { "type": "string", "maxLength": 100 },
+        "improvementContext": { "type": "string", "maxLength": 1500 },
+        "managerNotified": { "type": "boolean" },
+        "managerEmail": { "type": "string", "maxLength": 160 },
+        "assignedAgent": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "customerName",
+        "segment",
+        "reason",
+        "rating",
+        "improvementCategory",
+        "improvementContext",
+        "managerNotified",
+        "managerEmail",
+        "assignedAgent",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Scheduled callback or B2B review appointment with calendar sync metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerSegment": { "type": "string", "enum": ["B2C", "B2B"] },
+        "dateIso": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "startTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "purpose": { "type": "string", "enum": ["escalation_call", "b2b_review", "onboarding", "follow_up"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "calendarSynced": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["scheduled", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "customerName",
+        "customerSegment",
+        "dateIso",
+        "startTime",
+        "durationMinutes",
+        "purpose",
+        "notes",
+        "calendarSynced",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CrmIntegration": {
+      "title": "CrmIntegration",
+      "description": "External CRM integration connector metadata (non-secret).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["hubspot", "zoho", "salesforce", "freshsales", "webhook"] },
+        "endpointUrl": { "type": "string", "maxLength": 300 },
+        "encryptionProtocol": { "type": "string", "enum": ["AES-256-GCM"] },
+        "status": { "type": "string", "enum": ["connected", "paused"] },
+        "syncedRecordsCount": { "type": "number" },
+        "lastSyncLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "provider",
+        "endpointUrl",
+        "encryptionProtocol",
+        "status",
+        "syncedRecordsCount",
+        "lastSyncLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BillingLog": {
+      "title": "BillingLog",
+      "description": "Subscription invoice receipts and renewal reminder notification logs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plan": { "type": "string", "enum": ["basic", "pro"] },
+        "amountInr": { "type": "number" },
+        "gateway": { "type": "string", "enum": ["razorpay", "stripe"] },
+        "eventType": { "type": "string", "enum": ["payment_success", "renewal_reminder", "plan_upgraded", "plan_cancelled"] },
+        "invoiceNumber": { "type": "string", "minLength": 3, "maxLength": 60 },
+        "emailSentTo": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["paid", "sent", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "plan",
+        "amountInr",
+        "gateway",
+        "eventType",
+        "invoiceNumber",
+        "emailSentTo",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Private MSME business profile, subscription settings, and usage counters keyed by owner UID."
+    },
+    "/publicProfiles/{workspaceId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Non-PII public storefront metadata for WhatsApp mobile review links."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Captured customer ratings, multilingual feedback, and low-satisfaction improvement details."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "MSME CRM customer contacts and 3-attempt WhatsApp reminder status."
+    },
+    "/escalations/{escalationId}": {
+      "schema": { "$ref": "#/entities/Escalation" },
+      "description": "Escalated support cases and automated support manager notifications."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Calendar-synced appointments for customer recovery and B2B review calls."
+    },
+    "/crmIntegrations/{integrationId}": {
+      "schema": { "$ref": "#/entities/CrmIntegration" },
+      "description": "Connected CRM platform metadata and sync counters."
+    },
+    "/billingLogs/{logId}": {
+      "schema": { "$ref": "#/entities/BillingLog" },
+      "description": "Immutable subscription payment receipts and renewal notification logs."
+    }
+  }
+}
